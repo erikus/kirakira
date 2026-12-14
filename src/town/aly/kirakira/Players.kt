@@ -66,7 +66,8 @@ object Players {
                     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     RomProvider.uri(file).toString()
                 }
-                "%INJECT%=%ROM%" -> readShortcut(file)
+                // ES-DE also names the ROM as its basename plus extension, e.g. %BASENAME%.psvita.
+                "%INJECT%=%ROM%", "%INJECT%=%BASENAME%." + file.extension -> readShortcut(file)
                 else ->
                     expandValue(
                         text,
@@ -83,7 +84,7 @@ object Players {
             // Keep running emulators and their current tasks intact.
             if (word == "%ACTIVITY_CLEAR_TOP%" || word == "%ACTIVITY_CLEAR_TASK%") continue
             val (parameter, rawArgument) = parseCommandWord(word, command.label)
-            val argument = value(rawArgument)
+            val argument by lazy { value(rawArgument) }
             when {
                 parameter == "ACTION" -> intent.action = argument
                 parameter == "CATEGORY" -> intent.addCategory(argument)
@@ -97,6 +98,12 @@ object Players {
                     intent.putExtra(
                         extraKey(parameter, command.label),
                         argument.toIntOrNull() ?: throw IOException("Invalid numeric game ID"),
+                    )
+                // Comma-separated string array; expand each element on its own.
+                parameter.startsWith("EXTRAARRAY_") ->
+                    intent.putExtra(
+                        extraKey(parameter, command.label),
+                        rawArgument.split(',').map(::value).toTypedArray(),
                     )
                 else -> throw IOException("Unsupported ES-DE command for " + command.label)
             }
