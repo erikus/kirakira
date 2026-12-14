@@ -59,15 +59,14 @@ object Players {
             )
         }
         fun value(text: String): String =
-            when (text) {
-                "%ROM%" -> file.absolutePath
-                "%ROMSAF%" -> document.toString()
-                "%ROMPROVIDER%" -> {
+            when {
+                text == "%ROM%" -> file.absolutePath
+                text == "%ROMSAF%" -> document.toString()
+                text == "%ROMPROVIDER%" -> {
                     intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     RomProvider.uri(file).toString()
                 }
-                // ES-DE also names the ROM as its basename plus extension, e.g. %BASENAME%.psvita.
-                "%INJECT%=%ROM%", "%INJECT%=%BASENAME%." + file.extension -> readShortcut(file)
+                injectsRom(text, file) -> readShortcut(file)
                 else ->
                     expandValue(
                         text,
@@ -150,6 +149,10 @@ object Players {
         } catch (_: PackageManager.NameNotFoundException) {
             false
         }
+
+    /** ES-DE names the injected ROM as %ROM% or as its basename plus extension (%BASENAME%.psvita). */
+    internal fun injectsRom(text: String, rom: File): Boolean =
+        text == "%INJECT%=%ROM%" || text == "%INJECT%=%BASENAME%." + rom.extension
 
     internal fun readShortcut(file: File): String {
         if (file.length() !in 1..4096) throw IOException("Invalid game shortcut")

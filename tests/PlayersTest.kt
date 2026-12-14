@@ -42,6 +42,14 @@ object PlayersTest {
         val blankBom = File(dir, "blank.steam").apply { writeText("\uFEFF   \n") }
         expectIo("blank BOM shortcut") { Players.readShortcut(blankBom) }
 
+        // %INJECT%= accepts the ROM by token or by its own basename and extension, never another file.
+        val vita = File(dir, "Persona 4 Golden (USA).psvita")
+        check(Players.injectsRom("%INJECT%=%ROM%", vita))
+        check(Players.injectsRom("%INJECT%=%BASENAME%.psvita", vita))
+        check(!Players.injectsRom("%INJECT%=%BASENAME%.ps3", vita))
+        check(!Players.injectsRom("%INJECT%=../%BASENAME%.psvita", vita))
+        check(!Players.injectsRom("%BASENAME%.psvita", vita))
+
         // Removable storage with null UUID must throw instead of emitting "null:".
         check(Players.volumePrefix(isPrimary = true, uuid = null) == "primary:")
         check(Players.volumePrefix(isPrimary = false, uuid = "ABCD-1234") == "ABCD-1234:")
